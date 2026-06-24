@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Aubergine - Amenities Management</title>
+    <link rel="icon" type="image/png" href="images/logo.png">
+    <link rel="stylesheet" href="css/style.css?v=3">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    
+    <!-- ✅ BACKGROUND SPOTLIGHT + MAGNETIC CARDS -->
+    <style>
+        body {
+            position: relative;
+            overflow-x: hidden;
+        }
+        
+        /* Background Spotlight - Aakhi Screen par follow kare */
+        #spotlight {
+            position: fixed;
+            width: 700px;
+            height: 700px;
+            border-radius: 50%;
+            background: radial-gradient(circle, 
+                rgba(255,255,255,0.18) 0%, 
+                rgba(255,255,255,0.10) 20%, 
+                rgba(167,139,250,0.08) 40%, 
+                rgba(139,92,246,0.04) 60%, 
+                transparent 75%);
+            pointer-events: none;
+            transform: translate(-50%, -50%);
+            z-index: 4;
+            transition: width 0.4s ease, height 0.4s ease, background 0.4s ease;
+            mix-blend-mode: screen;
+            left: -1000px;
+            top: -1000px;
+            filter: blur(20px);
+        }
+        
+        /* Secondary subtle glow (gives depth) */
+        #spotlightOuter {
+            position: fixed;
+            width: 1200px;
+            height: 1200px;
+            border-radius: 50%;
+            background: radial-gradient(circle, 
+                rgba(167,139,250,0.06) 0%, 
+                rgba(139,92,246,0.03) 30%, 
+                transparent 60%);
+            pointer-events: none;
+            transform: translate(-50%, -50%);
+            z-index: 3;
+            mix-blend-mode: screen;
+            left: -1500px;
+            top: -1500px;
+            filter: blur(40px);
+        }
+        
+        /* Bigger spotlight on cards hover */
+        body.card-hover #spotlight {
+            width: 900px;
+            height: 900px;
+            background: radial-gradient(circle, 
+                rgba(255,255,255,0.25) 0%, 
+                rgba(167,139,250,0.15) 30%, 
+                rgba(139,92,246,0.08) 50%, 
+                transparent 70%);
+        }
+        
+        /* Logo - NO color change, NO glow - bilkul plain */
+        .main-logo {
+            position: relative;
+            z-index: 2;
+        }
+        
+        .logo {
+            position: relative;
+            z-index: 2;
+        }
+        
+        /* Portal Cards - Magnetic 3D Effect */
+        .portal-card {
+            transition: transform 0.3s cubic-bezier(0.23, 1, 0.32, 1), box-shadow 0.3s ease !important;
+            transform-style: preserve-3d;
+            perspective: 1000px;
+            position: relative;
+            z-index: 2;
+            will-change: transform;
+        }
+        
+        .portal-card:hover {
+            box-shadow: 0 25px 50px rgba(102, 126, 234, 0.3), 0 0 80px rgba(167,139,250,0.2) !important;
+        }
+        
+        /* Card inner glow on hover */
+        .portal-card::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            border-radius: inherit;
+            background: radial-gradient(circle at var(--mouse-x, 50%) var(--mouse-y, 50%), rgba(167,139,250,0.15), transparent 50%);
+            opacity: 0;
+            transition: opacity 0.3s ease;
+            pointer-events: none;
+            z-index: 1;
+        }
+        
+        .portal-card:hover::after {
+            opacity: 1;
+        }
+        
+        /* Buttons glow on hover */
+        .btn {
+            transition: all 0.3s ease !important;
+            position: relative;
+            z-index: 2;
+        }
+        
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 30px rgba(102, 126, 234, 0.4), 0 0 40px rgba(167,139,250,0.3) !important;
+        }
+        
+        /* Make container content above spotlight */
+        .landing-container {
+            position: relative;
+            z-index: 2;
+        }
+    </style>
+</head>
+<body>
+    <div class="landing-container">
+        <!-- ✅ BACKGROUND SPOTLIGHT EFFECTS (2 layers for depth) -->
+        <div id="spotlightOuter"></div>
+        <div id="spotlight"></div>
+
+        <div class="landing-hero">
+            <div class="logo">
+                <img src="images/aubergine-logo.png" alt="Aubergine" class="main-logo">
+                <p>Integrated Amenities & Library System</p>
+            </div>
+
+            <div class="portal-cards">
+                <div class="portal-card employee-card" onclick="window.location.href='/employee'">
+                    <div class="card-icon"><i class="fas fa-user-tie"></i></div>
+                    <h2>Employee Portal</h2>
+                    <p>Amenities Desk: Raise & track complaints | Library: Browse and borrow books.</p>
+                    <button class="btn btn-primary">
+                        Enter Employee Portal <i class="fas fa-arrow-right"></i>
+                    </button>
+                </div>
+
+                <div class="portal-card admin-card" onclick="handleAdminLogin()">
+                    <div class="card-icon"><i class="fas fa-user-shield"></i></div>
+                    <h2>Admin Dashboard</h2>
+                    <p>Facilities: Assign tasks & track complaints | Library: Manage book stock & issue logs.</p>
+                    <button class="btn btn-secondary" id="adminLoginBtn">
+                        <i class="fab fa-google"></i> Admin Sign In
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Loading Overlay -->
+    <div id="loadingOverlay" style="display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.7);z-index:99999;justify-content:center;align-items:center;color:white;font-size:18px;">
+        <div style="text-align:center;">
+            <i class="fas fa-spinner fa-spin" style="font-size:40px;margin-bottom:15px;"></i>
+            <p>Verifying access...</p>
+        </div>
+    </div>
+
+    <!-- ✅ SPOTLIGHT + MAGNETIC EFFECTS SCRIPT -->
+    <script>
+        // ============ BACKGROUND SPOTLIGHT EFFECT ============
+        const spotlight = document.getElementById('spotlight');
+        const spotlightOuter = document.getElementById('spotlightOuter');
+        let mouseX = 0, mouseY = 0;
+        let spotX = 0, spotY = 0;
+        let outerX = 0, outerY = 0;
+        
+        document.addEventListener('mousemove', (e) => {
+            mouseX = e.clientX;
+            mouseY = e.clientY;
+        });
+        
+        // Smooth follow animation for spotlight (2 layers with different speeds)
+        function animateSpotlight() {
+            // Inner spotlight - faster follow
+            spotX += (mouseX - spotX) * 0.15;
+            spotY += (mouseY - spotY) * 0.15;
+            spotlight.style.left = spotX + 'px';
+            spotlight.style.top = spotY + 'px';
+            
+            // Outer spotlight - slower follow (creates depth)
+            outerX += (mouseX - outerX) * 0.08;
+            outerY += (mouseY - outerY) * 0.08;
+            spotlightOuter.style.left = outerX + 'px';
+            spotlightOuter.style.top = outerY + 'px';
+            
+            requestAnimationFrame(animateSpotlight);
+        }
+        animateSpotlight();
+        
+        // ============ MAGNETIC 3D CARD EFFECT ============
+        const cards = document.querySelectorAll('.portal-card');
+        
+        cards.forEach(card => {
+            card.addEventListener('mouseenter', () => {
+                document.body.classList.add('card-hover');
+            });
+            
+            card.addEventListener('mouseleave', () => {
+                document.body.classList.remove('card-hover');
+                // Reset card to normal position
+                card.style.transform = 'perspective(1000px) rotateX(0deg) rotateY(0deg) translateY(0) scale(1)';
+            });
+            
+            card.addEventListener('mousemove', (e) => {
+                const rect = card.getBoundingClientRect();
+                const x = e.clientX - rect.left;
+                const y = e.clientY - rect.top;
+                
+                const centerX = rect.width / 2;
+                const centerY = rect.height / 2;
+                
+                // Calculate rotation (max 8 degrees)
+                const rotateX = ((y - centerY) / centerY) * -8;
+                const rotateY = ((x - centerX) / centerX) * 8;
+                
+                // Apply 3D transform with lift
+                card.style.transform = `
+                    perspective(1000px) 
+                    rotateX(${rotateX}deg) 
+                    rotateY(${rotateY}deg) 
+                    translateY(-10px)
+                    scale(1.02)
+                `;
+                
+                // Update inner glow position
+                const mouseXPercent = (x / rect.width) * 100;
+                const mouseYPercent = (y / rect.height) * 100;
+                card.style.setProperty('--mouse-x', mouseXPercent + '%');
+                card.style.setProperty('--mouse-y', mouseYPercent + '%');
+            });
+        });
+        
+        console.log('✅ Background Spotlight + Magnetic Cards loaded');
+    </script>
+
+    <!-- Firebase Auth Script -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.0/firebase-app.js";
+        import {
+            getAuth,
+            GoogleAuthProvider,
+            signInWithPopup,
+            signOut
+        } from "https://www.gstatic.com/firebasejs/10.7.0/firebase-auth.js";
+        import {
+            getFirestore,
+            doc,
+            getDoc
+        } from "https://www.gstatic.com/firebasejs/10.7.0/firebase-firestore.js";
+
+        // Firebase Config
+        const firebaseConfig = {
+            apiKey: "AIzaSyBSdZtm316Ez2Jmzuv096HRyJAiEK--Vz0",
+            authDomain: "aubergine-facility.firebaseapp.com",
+            projectId: "aubergine-facility",
+            storageBucket: "aubergine-facility.firebasestorage.app",
+            messagingSenderId: "1097261657005",
+            appId: "1:1097261657005:web:abaaccd51f8b76e5ddcf24"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+        const provider = new GoogleAuthProvider();
+
+        // ✅ Bootstrap Super Admins — always have access
+        const BOOTSTRAP_ADMIN_EMAILS = ["sagar.t@aubergine.co"];
+
+        // Note: No domain restriction - any Google account can attempt admin sign-in
+        // Access is controlled by admin_roles Firestore collection
+        provider.setCustomParameters({
+            prompt: 'select_account'
+        });
+
+        // ✅ Check if user has any admin role in Firestore
+        async function checkAdminRole(email) {
+            try {
+                const docRef = doc(db, "admin_roles", email.toLowerCase().trim());
+                const docSnap = await getDoc(docRef);
+                if (docSnap.exists()) {
+                    return docSnap.data().role; // 'super_admin', 'edit', or 'view'
+                }
+                return null;
+            } catch (err) {
+                console.warn("⚠️ Could not check Firestore role (rules not deployed yet):", err.message);
+                return null; // Will fallback to bootstrap check
+            }
+        }
+
+        // 🔒 Admin Login via Google
+        window.handleAdminLogin = async function() {
+            try {
+                document.getElementById('loadingOverlay').style.display = 'flex';
+                const result = await signInWithPopup(auth, provider);
+                const user = result.user;
+                
+                // ✅ Step 1: Check bootstrap admins (always allowed)
+                if (BOOTSTRAP_ADMIN_EMAILS.includes(user.email.toLowerCase().trim())) {
+                    console.log('✅ Bootstrap admin verified:', user.email);
+                    window.location.href = '/admin';
+                    return;
+                }
+
+                // ✅ Step 2: Check Firestore admin_roles for team members (any role: view / edit / super_admin)
+                const loadingMsg = document.querySelector('#loadingOverlay p');
+                if (loadingMsg) loadingMsg.textContent = 'Checking access permissions...';
+                const role = await checkAdminRole(user.email);
+                if (role) {
+                    console.log('✅ Team admin verified:', user.email, 'Role:', role);
+                    window.location.href = '/admin';
+                } else {
+                    // ❌ Not an admin in either list
+                    await signOut(auth);
+                    alert('❌ Access denied.\n\n"' + user.email + '" is not registered as an admin.\n\nAsk your Super Admin to add you via the Team Management section.');
+                }
+            } catch (error) {
+                console.error('❌ Sign-in error:', error);
+                if (error.code !== 'auth/popup-closed-by-user') {
+                    alert('Sign-in failed: ' + error.message);
+                }
+            } finally {
+                document.getElementById('loadingOverlay').style.display = 'none';
+            }
+        };
+    </script>
+
+</body>
+</html>

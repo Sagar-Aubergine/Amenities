@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Employee - Aubergine Amenities</title>
+    <link rel="stylesheet" href="css/style.css?v=3">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+</head>
+<body class="employee-body">
+
+    <!-- ✅ LOADING SCREEN -->
+    <div id="loadingScreen" style="
+        position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+        background: linear-gradient(135deg, #524FF4 0%, #667eea 100%);
+        display: flex; flex-direction: column; align-items: center; justify-content: center;
+        z-index: 99999; transition: opacity 0.3s ease;
+    ">
+        <img src="images/aubergine-logo.png" alt="Aubergine" style="width: 120px; height: auto; margin-bottom: 30px; animation: pulse 1.5s ease-in-out infinite;">
+        <div style="width: 50px; height: 50px; border: 4px solid rgba(255, 255, 255, 0.3); border-top: 4px solid white; border-radius: 50%; animation: spin 0.8s linear infinite;"></div>
+        <p style="color: white; margin-top: 20px; font-size: 14px; opacity: 0.9; font-family: 'Sharp Grotext xtra', 'Sharp Grotesk Xtra', 'Sharp Grotesk', sans-serif;">Loading...</p>
+        <style>
+            @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+            @keyframes pulse { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.7; transform: scale(0.95); } }
+        </style>
+    </div>
+
+    <!-- LOGIN SCREEN -->
+    <div id="loginScreen" class="login-screen" style="display:none;">
+        <div class="login-card">
+            <img src="images/aubergine-logo.png" alt="Aubergine" class="login-logo-img">
+            <h2>Amenities Management</h2>
+            <p>Sign in with your Aubergine email to continue</p>
+            <button class="btn-google" onclick="handleGoogleSignIn()">
+                <svg width="20" height="20" viewBox="0 0 48 48">
+                    <path fill="#FFC107" d="M43.611 20.083H42V20H24v8h11.303c-1.649 4.657-6.08 8-11.303 8c-6.627 0-12-5.373-12-12s5.373-12 12-12c3.059 0 5.842 1.154 7.961 3.039l5.657-5.657C34.046 6.053 29.268 4 24 4C12.955 4 4 12.955 4 24s8.955 20 20 20s20-8.955 20-20c0-1.341-.138-2.65-.389-3.917z"/>
+                    <path fill="#FF3D00" d="M6.306 14.691l6.571 4.819C14.655 15.108 18.961 12 24 12c3.059 0 5.842 1.154 7.961 3.039l5.657-5.657C34.046 6.053 29.268 4 24 4C16.318 4 9.656 8.337 6.306 14.691z"/>
+                    <path fill="#4CAF50" d="M24 44c5.166 0 9.86-1.977 13.409-5.192l-6.19-5.238A11.91 11.91 0 0 1 24 36c-5.202 0-9.619-3.317-11.283-7.946l-6.522 5.025C9.505 39.556 16.227 44 24 44z"/>
+                    <path fill="#1976D2" d="M43.611 20.083H42V20H24v8h11.303a12.04 12.04 0 0 1-4.087 5.571l.003-.002l6.19 5.238C36.971 39.205 44 34 44 24c0-1.341-.138-2.65-.389-3.917z"/>
+                </svg>
+                Sign in with Google
+            </button>
+            <p class="login-note">
+                <i class="fas fa-info-circle"></i>
+                Only @aubergine.co email addresses can access
+            </p>
+        </div>
+    </div>
+
+    <!-- MAIN APP -->
+    <div id="mainApp" style="display:none;">
+
+        <nav class="navbar employee-nav">
+            <div class="nav-brand">
+                <img src="images/aubergine-logo.png" alt="Aubergine" class="nav-logo-img">
+                <span class="nav-subtitle">Amenities</span>
+            </div>
+
+            <div class="nav-links">
+                <a href="javascript:void(0)" class="nav-link active" onclick="showSection('raise')">
+                    <i class="fas fa-plus-circle"></i> Raise Complaint
+                </a>
+                <a href="javascript:void(0)" class="nav-link" onclick="showSection('library')">
+                    <i class="fas fa-bookmark"></i> Request Book
+                </a>
+                <a href="javascript:void(0)" class="nav-link" onclick="showSection('my-complaints')">
+                    <i class="fas fa-list"></i> My Dashboard
+                </a>
+            </div>
+
+            <div class="user-profile">
+                <img id="userPhoto" class="user-avatar" alt="">
+                <div class="user-info">
+                    <span id="userName" class="user-name"></span>
+                    <span id="userEmail" class="user-email"></span>
+                </div>
+                <button class="btn-logout" onclick="handleSignOut()" title="Sign Out">
+                    <i class="fas fa-sign-out-alt"></i>
+                </button>
+            </div>
+
+            <div class="hamburger" onclick="toggleMobileMenu()">
+                <i class="fas fa-bars"></i>
+            </div>
+        </nav>
+
+        <div id="mobileMenu" class="mobile-menu">
+            <a href="javascript:void(0)" onclick="showSection('raise'); toggleMobileMenu()">
+                <i class="fas fa-plus-circle"></i> Raise Complaint
+            </a>
+            <a href="javascript:void(0)" onclick="showSection('library'); toggleMobileMenu()">
+                <i class="fas fa-bookmark"></i> Request Book
+            </a>
+            <a href="javascript:void(0)" onclick="showSection('my-complaints'); toggleMobileMenu()">
+                <i class="fas fa-list"></i> My Dashboard
+            </a>
+            <a href="javascript:void(0)" onclick="handleSignOut()">
+                <i class="fas fa-sign-out-alt"></i> Sign Out
+            </a>
+        </div>
+
+        <div class="main-content">
+
+            <!-- ============ RAISE COMPLAINT SECTION ============ -->
+            <section id="raise-section" class="section active">
+                <div class="section-header">
+                    <h2><i class="fas fa-plus-circle"></i> Raise a New Complaint</h2>
+                    <p>Fill in the details below to submit your complaint</p>
+                </div>
+
+                <form id="complaintForm" class="complaint-form" onsubmit="return submitComplaint(event)">
+                    <!-- Hidden fields: data still submitted to Firebase for admin -->
+                    <div style="display:none;">
+                        <input type="text" id="empName" readonly>
+                        <input type="email" id="empEmail" readonly>
+                        <select id="empDept">
+                            <option value="">Select Department</option>
+                            <option>IT</option>
+                            <option>HR</option>
+                            <option>Finance</option>
+                            <option>Operations</option>
+                            <option>Marketing</option>
+                            <option>Sales</option>
+                            <option>Engineering</option>
+                            <option>Design</option>
+                            <option>Other</option>
+                        </select>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group full-width">
+                            <label><i class="fas fa-map-marker-alt"></i> Location / Area *</label>
+                            <select id="empLocation" required>
+                                <option value="">-- Select Location --</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label><i class="fas fa-tag"></i> Complaint Category *</label>
+                            <select id="compCategory" required>
+                                <option value="">Select Category</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label><i class="fas fa-exclamation-triangle"></i> Priority *</label>
+                            <select id="compPriority" required>
+                                <option value="">Select Priority</option>
+                                <option value="Low">Low - Can wait</option>
+                                <option value="Medium">Medium - Needs attention soon</option>
+                                <option value="High">High - Urgent</option>
+                                <option value="Critical">Critical - Immediate action needed</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="form-group full-width">
+                        <label><i class="fas fa-heading"></i> Complaint Subject *</label>
+                        <input type="text" id="compSubject" placeholder="Brief subject of the complaint" required>
+                    </div>
+
+                    <div class="form-group full-width">
+                        <label><i class="fas fa-align-left"></i> Detailed Description *</label>
+                        <textarea id="compDescription" rows="5" placeholder="Describe the issue in detail..." required></textarea>
+                    </div>
+
+                    <div class="form-group full-width">
+                        <label><i class="fas fa-camera"></i> Attach Photos (Optional - Max 5)</label>
+                        <div class="file-upload">
+                            <input type="file" id="compPhoto" accept="image/*" multiple onchange="previewImages(event)">
+                            <div class="file-upload-label">
+                                <i class="fas fa-cloud-upload-alt"></i>
+                                <span>Click to upload or drag & drop (up to 5 images)</span>
+                            </div>
+                        </div>
+                        <div id="imagePreview" class="image-preview-grid" style="display:none;"></div>
+                    </div>
+
+                    <div class="form-actions" style="display: flex; justify-content: center; align-items: center; width: 100%; margin-top: 20px;">
+                        <button type="submit" class="btn btn-primary btn-lg" style="min-width: 250px;">
+                            <i class="fas fa-paper-plane"></i> Submit Complaint
+                        </button>
+                    </div>
+                </form>
+            </section>
+
+
+
+            <!-- ============ LIBRARY REQUEST SECTION ============ -->
+            <section id="library-section" class="section">
+                <div class="section-header">
+                    <h2><i class="fas fa-book"></i> Library Book Request</h2>
+                    <p>Fill in the details below to borrow a book from office library</p>
+                </div>
+
+                <form id="libraryForm" class="complaint-form" onsubmit="return submitLibraryRequest(event)">
+                    <!-- Hidden fields: data still submitted to Firebase for admin -->
+                    <div style="display:none;">
+                        <input type="text" id="libEmpName" readonly>
+                        <input type="email" id="libEmpEmail" readonly>
+                        <select id="libEmpDept">
+                            <option value="">Select Department</option>
+                            <option>IT</option>
+                            <option>HR</option>
+                            <option>Finance</option>
+                            <option>Operations</option>
+                            <option>Marketing</option>
+                            <option>Sales</option>
+                            <option>Engineering</option>
+                            <option>Design</option>
+                            <option>Other</option>
+                        </select>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group full-width">
+                            <label><i class="fas fa-book"></i> Book Name * <span style="color:#666; font-size:12px;">(Select Book)</span></label>
+                            <select id="bookName" required onchange="updateBookDetails()">
+                                <option value="">-- Select a Book --</option>
+                            </select>
+                        </div>
+                    </div>
+
+
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label><i class="fas fa-bullseye"></i> Purpose *</label>
+                            <select id="bookPurpose" required>
+                                <option value="">Select Purpose</option>
+                                <option>Reading</option>
+                                <option>Reference</option>
+                                <option>Project Work</option>
+                                <option>Research</option>
+                                <option>Learning</option>
+                                <option>Other</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label><i class="fas fa-calendar-check"></i> Expected Return Date *</label>
+                            <input type="date" id="returnDate" required>
+                        </div>
+                    </div>
+
+                    <div class="form-group full-width">
+                        <label><i class="fas fa-sticky-note"></i> Notes (Optional)</label>
+                        <textarea id="bookNotes" rows="4" placeholder="Any additional notes or special requirements..."></textarea>
+                    </div>
+
+                    <div class="form-actions" style="display: flex; justify-content: center; align-items: center; width: 100%; margin-top: 20px;">
+                        <button type="submit" class="btn btn-primary btn-lg" style="min-width: 250px;">
+                            <i class="fas fa-paper-plane"></i> Submit Book Request
+                        </button>
+                    </div>
+                </form>
+
+            </section>
+
+            <!-- ============ MY DASHBOARD SECTION ============ -->
+            <section id="my-complaints-section" class="section">
+                <div class="section-header">
+                    <h2><i class="fas fa-list"></i> My Dashboard</h2>
+                    <p>View all your complaints and library requests</p>
+                </div>
+
+                <!-- Dashboard Tabs -->
+                <div class="dashboard-tabs" style="display:flex; gap:10px; margin-bottom:20px; border-bottom:2px solid #e0e6ed; padding-bottom:0;">
+                    <button class="dashboard-tab active" onclick="switchDashboardTab('complaints')" id="tabComplaints">
+                        <i class="fas fa-clipboard-list"></i> Complaints
+                    </button>
+                    <button class="dashboard-tab" onclick="switchDashboardTab('library')" id="tabLibrary">
+                        <i class="fas fa-book"></i> Library Books
+                    </button>
+                </div>
+
+                <!-- Complaints Tab Content -->
+                <div id="complaintsTabContent">
+                    <div class="my-stats">
+                        <div class="my-stat-card">
+                            <div class="my-stat-icon total"><i class="fas fa-clipboard-list"></i></div>
+                            <div>
+                                <h3 id="myStatTotal">0</h3>
+                                <p>Total</p>
+                            </div>
+                        </div>
+                        <div class="my-stat-card">
+                            <div class="my-stat-icon pending"><i class="fas fa-clock"></i></div>
+                            <div>
+                                <h3 id="myStatPending">0</h3>
+                                <p>Pending</p>
+                            </div>
+                        </div>
+                        <div class="my-stat-card">
+                            <div class="my-stat-icon progress"><i class="fas fa-spinner"></i></div>
+                            <div>
+                                <h3 id="myStatProgress">0</h3>
+                                <p>In Progress</p>
+                            </div>
+                        </div>
+                        <div class="my-stat-card">
+                            <div class="my-stat-icon resolved"><i class="fas fa-check-circle"></i></div>
+                            <div>
+                                <h3 id="myStatResolved">0</h3>
+                                <p>Resolved</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div id="myComplaintsList" class="complaints-list"></div>
+                </div>
+
+                <!-- Library Tab Content (Hidden by default) -->
+                <div id="libraryTabContent" style="display:none;">
+                    <div class="my-stats">
+                        <div class="my-stat-card">
+                            <div class="my-stat-icon total"><i class="fas fa-book"></i></div>
+                            <div>
+                                <h3 id="myLibTotal">0</h3>
+                                <p>Total Books</p>
+                            </div>
+                        </div>
+                        <div class="my-stat-card">
+                            <div class="my-stat-icon progress"><i class="fas fa-book-open"></i></div>
+                            <div>
+                                <h3 id="myLibBorrowed">0</h3>
+                                <p>Borrowed</p>
+                            </div>
+                        </div>
+                        <div class="my-stat-card">
+                            <div class="my-stat-icon resolved"><i class="fas fa-undo"></i></div>
+                            <div>
+                                <h3 id="myLibReturned">0</h3>
+                                <p>Returned</p>
+                            </div>
+                        </div>
+                        <div class="my-stat-card">
+                            <div class="my-stat-icon pending"><i class="fas fa-exclamation-triangle"></i></div>
+                            <div>
+                                <h3 id="myLibOverdue">0</h3>
+                                <p>Overdue</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div id="myLibraryList" class="complaints-list"></div>
+                </div>
+            </section>
+        </div>
+    </div>
+
+    <!-- Success Modal (Complaint) -->
+    <div id="successModal" class="modal">
+        <div class="modal-content success-modal">
+            <div class="success-icon">
+                <i class="fas fa-check-circle"></i>
+            </div>
+            <h2>Complaint Submitted Successfully!</h2>
+            <p>Your ticket number is:</p>
+            <div id="ticketDisplay" class="ticket-display"></div>
+            <p class="note">Please save this ticket number for future reference</p>
+            <div id="notificationStatus" class="notification-status"></div>
+            <div class="modal-actions">
+                <button class="btn btn-primary" onclick="copyTicketId(event)">
+                    <i class="fas fa-copy"></i> Copy Ticket ID
+                </button>
+                <button class="btn btn-whatsapp" onclick="shareWhatsApp()">
+                    <i class="fab fa-whatsapp"></i> Share on WhatsApp
+                </button>
+                <button class="btn btn-outline" onclick="closeSuccessModal()">
+                    <i class="fas fa-times"></i> Close
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Success Modal (Library) -->
+    <div id="librarySuccessModal" class="modal">
+        <div class="modal-content success-modal">
+            <div class="success-icon">
+                <i class="fas fa-book"></i>
+            </div>
+            <h2>Book Request Submitted Successfully!</h2>
+            <p>Your library ticket number is:</p>
+            <div id="libraryTicketDisplay" class="ticket-display"></div>
+            <p class="note">Please save this ticket number for future reference</p>
+            <div id="libraryNotificationStatus" class="notification-status"></div>
+            <div class="modal-actions">
+                <button class="btn btn-primary" onclick="copyLibraryTicketId(event)">
+                    <i class="fas fa-copy"></i> Copy Ticket ID
+                </button>
+                <button class="btn btn-outline" onclick="closeLibrarySuccessModal()">
+                    <i class="fas fa-times"></i> Close
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ✅ Load app.js FIRST (Firebase), then employee.js -->
+    <script type="module" src="js/app.js?v=2"></script>
+    <script src="js/employee.js?v=5" defer></script>
+</body>
+</html>

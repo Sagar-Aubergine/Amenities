@@ -1,0 +1,12 @@
+/employee.html  /employee  301
+/admin.html     /admin     301
+/admin.html/    /admin     301
+/admin.html/*   /admin     301
+/index.html     /          301
+
+/employee       /employee.html  200
+/employee-login /employee.html  200
+/admin/         /admin     301
+/admin/*        /admin     301
+/admin          /admin.html     200
+/admin-login    /admin.html     200

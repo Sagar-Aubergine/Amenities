@@ -1,0 +1,1055 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard - Aubergine Amenities</title>
+    <link rel="stylesheet" href="css/style.css">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    
+    <!-- ✅ Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <!-- ✅ PDF Export Library -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.31/jspdf.plugin.autotable.min.js"></script>
+    
+    <!-- ✅ Excel Export Library -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    
+    <!-- ✅ Date Picker -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+    
+    <!-- ✅ QR Code Generator -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+</head>
+<body class="admin-body">
+
+    <!-- ✅ LOADING SCREEN -->
+    <div id="loadingScreen" style="
+        position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+        background: linear-gradient(135deg, #524FF4 0%, #667eea 100%);
+        display: flex; flex-direction: column; align-items: center; justify-content: center;
+        z-index: 99999; transition: opacity 0.3s ease;
+    ">
+        <img src="images/aubergine-logo.png" alt="Aubergine" style="width: 120px; height: auto; margin-bottom: 30px; animation: pulse 1.5s ease-in-out infinite;">
+        <div style="width: 50px; height: 50px; border: 4px solid rgba(255, 255, 255, 0.3); border-top: 4px solid white; border-radius: 50%; animation: spin 0.8s linear infinite;"></div>
+        <p style="color: white; margin-top: 20px; font-size: 14px; opacity: 0.9;">Verifying Admin Access...</p>
+        <style>
+            @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+            @keyframes pulse { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.7; transform: scale(0.95); } }
+        </style>
+    </div>
+
+    <!-- Admin Layout (Hidden initially) -->
+    <div class="admin-layout" id="adminLayout" style="display:none;">
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <img src="images/aubergine-logo.png" alt="Aubergine" class="sidebar-logo-img">
+                <p class="sidebar-subtitle">Amenities</p>
+                <span class="badge admin-badge">Admin</span>
+                <button class="mobile-sidebar-logout" onclick="logoutAdmin()">
+                    <i class="fas fa-sign-out-alt"></i> Logout
+                </button>
+            </div>
+            <nav class="sidebar-nav">
+                <a href="javascript:void(0)" class="sidebar-link active" onclick="showAdminSection('dashboard')">
+                    <i class="fas fa-tachometer-alt"></i> Dashboard
+                </a>
+                
+                <!-- COMPLAINTS SECTION -->
+                <div style="padding: 10px 20px 5px 20px; font-size: 11px; color: #999; text-transform: uppercase; font-weight: bold; letter-spacing: 1px;">
+                    Complaints
+                </div>
+                <a href="javascript:void(0)" class="sidebar-link" onclick="showAdminSection('all-complaints')">
+                    <i class="fas fa-list-alt"></i> All Complaints
+                    <span class="count-badge" id="totalBadge">0</span>
+                </a>
+                <a href="javascript:void(0)" class="sidebar-link" onclick="showAdminSection('pending')">
+                    <i class="fas fa-clock"></i> Pending
+                    <span class="count-badge warning" id="pendingBadge">0</span>
+                </a>
+                <a href="javascript:void(0)" class="sidebar-link" onclick="showAdminSection('in-progress')">
+                    <i class="fas fa-spinner"></i> In Progress
+                    <span class="count-badge info" id="progressBadge">0</span>
+                </a>
+                <a href="javascript:void(0)" class="sidebar-link" onclick="showAdminSection('resolved')">
+                    <i class="fas fa-check-circle"></i> Resolved
+                    <span class="count-badge success" id="resolvedBadge">0</span>
+                </a>
+
+                <!-- LIBRARY SECTION -->
+                <div style="padding: 10px 20px 5px 20px; font-size: 11px; color: #999; text-transform: uppercase; font-weight: bold; letter-spacing: 1px; margin-top: 10px;">
+                    📚 Library
+                </div>
+                <a href="javascript:void(0)" class="sidebar-link" onclick="showAdminSection('all-books')">
+                    <i class="fas fa-book"></i> Total Books Request
+                    <span class="count-badge" id="libTotalBadge">0</span>
+                </a>
+                <a href="javascript:void(0)" class="sidebar-link" onclick="showAdminSection('borrowed-books')">
+                    <i class="fas fa-book-open"></i> Borrowed
+                    <span class="count-badge info" id="libBorrowedBadge">0</span>
+                </a>
+                <a href="javascript:void(0)" class="sidebar-link" onclick="showAdminSection('returned-books')">
+                    <i class="fas fa-undo"></i> Returned
+                    <span class="count-badge success" id="libReturnedBadge">0</span>
+                </a>
+                <a href="javascript:void(0)" class="sidebar-link" onclick="showAdminSection('overdue-books')">
+                    <i class="fas fa-exclamation-triangle"></i> Overdue
+                    <span class="count-badge warning" id="libOverdueBadge">0</span>
+                </a>
+                         <!-- ✅ NEW: Lost & Damaged -->
+                <a href="javascript:void(0)" class="sidebar-link" onclick="showAdminSection('lost-books')">
+                    <i class="fas fa-times-circle"></i> Lost / Damaged
+                    <span class="count-badge" id="libLostBadge" style="background:#e74c3c;">0</span>
+                </a>
+                <a href="javascript:void(0)" class="sidebar-link" onclick="showAdminSection('manage-books')">
+                    <i class="fas fa-plus-circle"></i> Manage Books
+                </a>
+                <a href="javascript:void(0)" class="sidebar-link" id="sidebarTeamManagement" onclick="showAdminSection('team-management')" style="display: none;">
+                    <i class="fas fa-users-cog"></i> Team Management
+                </a>
+
+                <!-- OTHER -->
+                <div style="padding: 10px 20px 5px 20px; font-size: 11px; color: #999; text-transform: uppercase; font-weight: bold; letter-spacing: 1px; margin-top: 10px;">
+                    Other
+                </div>
+                <a href="javascript:void(0)" class="sidebar-link" onclick="showAdminSection('reports')">
+                    <i class="fas fa-chart-bar"></i> Reports & Analytics
+                </a>
+                <a href="javascript:void(0)" class="sidebar-link" onclick="showAdminSection('app-settings')">
+                    <i class="fas fa-sliders-h"></i> App Settings
+                </a>
+                <div class="sidebar-divider desktop-sidebar-logout"></div>
+                <a href="javascript:void(0)" class="sidebar-link desktop-sidebar-logout" onclick="logoutAdmin()">
+                    <i class="fas fa-sign-out-alt"></i> Logout
+                </a>
+            </nav>
+        </aside>
+        <div class="sidebar-overlay" id="sidebarOverlay" onclick="closeSidebar()"></div>
+
+        <!-- Main Content -->
+        <main class="admin-main">
+            <!-- Top Bar -->
+            <div class="admin-topbar">
+                <div class="topbar-left">
+                    <button class="hamburger-btn" onclick="toggleSidebar()">
+                        <i class="fas fa-bars"></i>
+                    </button>
+                    <h1 id="pageTitle">Dashboard</h1>
+                </div>
+                <div class="topbar-right">
+                    <div class="search-bar">
+                        <i class="fas fa-search"></i>
+                        <input type="text" id="globalSearch" placeholder="Search complaints..." oninput="globalSearchComplaints()">
+                    </div>
+                    <div class="admin-profile">
+                        <i class="fas fa-user-circle"></i>
+                        <span id="adminEmailDisplay">Admin</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ============ DASHBOARD SECTION ============ -->
+            <section id="dashboard-section" class="admin-section active">
+                <!-- Complaint Stats -->
+                <h3 style="margin-bottom:15px; color:#2c3e50;"><i class="fas fa-clipboard-list"></i> Complaints Overview</h3>
+                <div class="stats-grid">
+                    <div class="stat-card total">
+                        <div class="stat-icon"><i class="fas fa-clipboard-list"></i></div>
+                        <div class="stat-info">
+                            <h3 id="statTotal">0</h3>
+                            <p>Total Complaints</p>
+                        </div>
+                    </div>
+                    <div class="stat-card pending-stat">
+                        <div class="stat-icon"><i class="fas fa-clock"></i></div>
+                        <div class="stat-info">
+                            <h3 id="statPending">0</h3>
+                            <p>Pending</p>
+                        </div>
+                    </div>
+                    <div class="stat-card progress-stat">
+                        <div class="stat-icon"><i class="fas fa-spinner"></i></div>
+                        <div class="stat-info">
+                            <h3 id="statProgress">0</h3>
+                            <p>In Progress</p>
+                        </div>
+                    </div>
+                    <div class="stat-card resolved-stat">
+                        <div class="stat-icon"><i class="fas fa-check-circle"></i></div>
+                        <div class="stat-info">
+                            <h3 id="statResolved">0</h3>
+                            <p>Resolved</p>
+                        </div>
+                    </div>
+                    <div class="stat-card critical-stat">
+                        <div class="stat-icon"><i class="fas fa-exclamation-circle"></i></div>
+                        <div class="stat-info">
+                            <h3 id="statCritical">0</h3>
+                            <p>Critical</p>
+                        </div>
+                    </div>
+                    <div class="stat-card closed-stat">
+                        <div class="stat-icon"><i class="fas fa-times-circle"></i></div>
+                        <div class="stat-info">
+                            <h3 id="statClosed">0</h3>
+                            <p>Closed</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Complaints Charts -->
+                <div class="charts-row" style="margin-top:30px;">
+                    <div class="chart-card">
+                        <h3><i class="fas fa-chart-pie"></i> Complaints by Status</h3>
+                        <canvas id="statusChart"></canvas>
+                    </div>
+                    <div class="chart-card">
+                        <h3><i class="fas fa-chart-bar"></i> Complaints by Category</h3>
+                        <canvas id="categoryChart"></canvas>
+                    </div>
+                </div>
+
+                <div class="chart-card full-width">
+                    <h3><i class="fas fa-chart-line"></i> Complaints by Priority</h3>
+                    <canvas id="priorityChart"></canvas>
+                </div>
+
+                <div class="recent-section">
+                    <h3><i class="fas fa-clock"></i> Recent Complaints</h3>
+                    <div id="recentComplaints" class="admin-table-container"></div>
+                </div>
+
+                <!-- Library Stats -->
+                <h3 style="margin: 40px 0 15px 0; color:#2c3e50;"><i class="fas fa-book"></i> Library Overview</h3>
+                <div class="stats-grid library-stats-grid">
+                    <div class="stat-card total">
+                        <div class="stat-icon"><i class="fas fa-book"></i></div>
+                        <div class="stat-info">
+                            <h3 id="libStatTotal">0</h3>
+                            <p>Total Books Request</p>
+                        </div>
+                    </div>
+                    <div class="stat-card progress-stat">
+                        <div class="stat-icon"><i class="fas fa-book-open"></i></div>
+                        <div class="stat-info">
+                            <h3 id="libStatBorrowed">0</h3>
+                            <p>Borrowed</p>
+                        </div>
+                    </div>
+                    <div class="stat-card resolved-stat">
+                        <div class="stat-icon"><i class="fas fa-undo"></i></div>
+                        <div class="stat-info">
+                            <h3 id="libStatReturned">0</h3>
+                            <p>Returned</p>
+                        </div>
+                    </div>
+                    <div class="stat-card pending-stat">
+                        <div class="stat-icon"><i class="fas fa-exclamation-triangle"></i></div>
+                        <div class="stat-info">
+                            <h3 id="libStatOverdue">0</h3>
+                            <p>Overdue</p>
+                        </div>
+                    </div>
+                    <!-- ✅ NEW: Lost/Damaged -->
+                    <div class="stat-card critical-stat">
+                        <div class="stat-icon"><i class="fas fa-times-circle"></i></div>
+                        <div class="stat-info">
+                            <h3 id="libStatLost">0</h3>
+                            <p>Lost/Damaged</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Library Charts -->
+                <div class="charts-row" style="margin-top:30px;">
+                    <div class="chart-card">
+                        <h3><i class="fas fa-chart-pie"></i> Library Requests by Status</h3>
+                        <canvas id="dashboardLibStatusChart"></canvas>
+                    </div>
+                    <div class="chart-card">
+                        <h3><i class="fas fa-chart-bar"></i> Books by Category</h3>
+                        <canvas id="dashboardLibCategoryChart"></canvas>
+                    </div>
+                </div>
+
+                <div class="recent-section" style="margin-top:30px;">
+                    <h3><i class="fas fa-book"></i> Recent Library Requests</h3>
+                    <div id="recentLibrary" class="admin-table-container"></div>
+                </div>
+            </section>
+
+            <!-- ============ ALL COMPLAINTS SECTION ============ -->
+            <section id="all-complaints-section" class="admin-section">
+                <div class="filter-bar">
+                    <div class="filter-group">
+                        <select id="filterStatus" onchange="filterComplaints()">
+                            <option value="">All Status</option>
+                            <option value="Pending">Pending</option>
+                            <option value="In Progress">In Progress</option>
+                            <option value="Resolved">Resolved</option>
+                            <option value="Closed">Closed</option>
+                            <option value="Rejected">Rejected</option>
+                        </select>
+                        <select id="filterCategory" onchange="filterComplaints()">
+                            <option value="">All Categories</option>
+                        </select>
+                        <select id="filterPriority" onchange="filterComplaints()">
+                            <option value="">All Priorities</option>
+                            <option>Low</option>
+                            <option>Medium</option>
+                            <option>High</option>
+                            <option>Critical</option>
+                        </select>
+
+                        
+                    </div>
+                    <div class="filter-actions">
+                        <button class="btn btn-outline btn-sm" onclick="clearFilters()">
+                            <i class="fas fa-undo"></i> Clear Filters
+                        </button>
+                        <button class="btn btn-primary btn-sm" onclick="exportCSV()">
+                            <i class="fas fa-download"></i> Export CSV
+                        </button>
+                    </div>
+                </div>
+                <div id="allComplaintsTable" class="admin-table-container"></div>
+            </section>
+
+            <!-- Status sections -->
+            <section id="pending-section" class="admin-section">
+                <div id="pendingTable" class="admin-table-container"></div>
+            </section>
+
+            <section id="in-progress-section" class="admin-section">
+                <div id="progressTable" class="admin-table-container"></div>
+            </section>
+
+            <section id="resolved-section" class="admin-section">
+                <div id="resolvedTable" class="admin-table-container"></div>
+            </section>
+
+            <!-- ============ LIBRARY SECTIONS ============ -->
+            <section id="all-books-section" class="admin-section">
+                <div class="filter-bar">
+                    <div class="filter-group">
+                        <select id="filterLibStatus" onchange="filterLibrary()">
+                            <option value="">All Status</option>
+                            <option value="Borrowed">Borrowed</option>
+                            <option value="Returned">Returned</option>
+                            <option value="Overdue">Overdue</option>
+                            <option value="Lost">Lost</option>
+                            <option value="Damaged">Damaged</option>
+                            <option value="Replaced">Replaced</option>
+                        </select>
+                        <select id="filterLibCategory" onchange="filterLibrary()">
+                            <option value="">All Categories</option>
+                            <option>Technical</option>
+                            <option>Fiction</option>
+                            <option>Business</option>
+                            <option>Self-Help</option>
+                            <option>Biography</option>
+                            <option>Science</option>
+                            <option>Other</option>
+                        </select>
+
+                        
+                    </div>
+                    <div class="filter-actions">
+                        <button class="btn btn-outline btn-sm" onclick="clearLibraryFilters()">
+                            <i class="fas fa-undo"></i> Clear Library Filters
+                        </button>
+                        <button class="btn btn-primary btn-sm" onclick="exportLibraryCSV()">
+                            <i class="fas fa-download"></i> Export CSV
+                        </button>
+                    </div>
+                </div>
+                <div id="allLibraryTable" class="admin-table-container"></div>
+            </section>
+
+            <section id="borrowed-books-section" class="admin-section">
+                <div id="borrowedTable" class="admin-table-container"></div>
+            </section>
+
+            <section id="returned-books-section" class="admin-section">
+                <div id="returnedTable" class="admin-table-container"></div>
+            </section>
+
+            <section id="overdue-books-section" class="admin-section">
+                <div id="overdueTable" class="admin-table-container"></div>
+            </section>
+
+            <!-- ✅ NEW: Lost/Damaged Books Section -->
+            <section id="lost-books-section" class="admin-section">
+                <div style="background:linear-gradient(135deg,#e74c3c,#c0392b);color:white;padding:20px;border-radius:12px;margin-bottom:20px;">
+                    <h3 style="color:white;margin-bottom:8px;">
+                        <i class="fas fa-exclamation-triangle"></i> Lost & Damaged Books Management
+                    </h3>
+                    <p style="color:rgba(255,255,255,0.9);font-size:13px;">
+                        Track all lost, damaged or replaced books. Take action on overdue/missing books.
+                    </p>
+                </div>
+                <div id="lostTable" class="admin-table-container"></div>
+            </section>
+
+            <!-- ✅ NEW: Manage Books Section (Add/Remove) -->
+            <section id="manage-books-section" class="admin-section">
+                <div style="background:linear-gradient(135deg,#524FF4,#667eea);color:white;padding:20px;border-radius:12px;margin-bottom:20px;">
+                    <h3 style="color:white;margin-bottom:8px;">
+                        <i class="fas fa-book-plus"></i> Manage Library Books
+                    </h3>
+                    <p style="color:rgba(255,255,255,0.9);font-size:13px;">
+                        Add new books individually. Remove existing books.
+                    </p>
+                </div>
+
+                <!-- Add Book Form -->
+                <div class="form-card" id="addBookFormCard" style="border-left:4px solid #524FF4; margin-bottom:30px;">
+                    <h4 style="color:#2c3e50;margin-bottom:20px;display:flex;align-items:center;gap:10px;">
+                        <i class="fas fa-plus-circle" style="color:#524FF4;"></i> Add New Book
+                    </h4>
+                    <form id="addBookForm" onsubmit="return addNewBook(event)">
+                        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:15px;margin-bottom:20px;">
+                            <div class="form-group">
+                                <label><i class="fas fa-book"></i> Book Name *</label>
+                                <input type="text" id="newBookName" placeholder="Enter book name" required>
+                            </div>
+                            <div class="form-group">
+                                <label><i class="fas fa-user"></i> Author *</label>
+                                <input type="text" id="newBookAuthor" placeholder="Enter author name" required>
+                            </div>
+                            <div class="form-group">
+                                <label><i class="fas fa-tag"></i> Category *</label>
+                                <select id="newBookCategory" required>
+                                    <option value="">Select Category</option>
+                                    <option>Technical</option>
+                                    <option>Design</option>
+                                    <option>Fiction</option>
+                                    <option>Business</option>
+                                    <option>Self-Help</option>
+                                    <option>Biography</option>
+                                    <option>Science</option>
+                                    <option>Other</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:15px;margin-bottom:20px;">
+                            <div class="form-group">
+                                <label><i class="fas fa-align-left"></i> Description *</label>
+                                <textarea id="newBookDescription" rows="3" placeholder="Enter book description" required></textarea>
+                            </div>
+                            <div style="display:flex;flex-direction:column;gap:15px;">
+                                <div class="form-group">
+                                    <label><i class="fas fa-copy"></i> Total Copies *</label>
+                                    <input type="number" id="newBookCopies" min="1" max="999" value="1" placeholder="e.g., 1" required>
+                                </div>
+                                <div class="form-group">
+                                    <label><i class="fas fa-check-circle"></i> Available Copies *</label>
+                                    <input type="number" id="newBookAvailable" min="0" max="999" value="1" placeholder="e.g., 1" required>
+                                </div>
+                            </div>
+                        </div>
+
+                        <button type="submit" class="btn btn-primary" style="width:100%;color:white;border:none;">
+                            <i class="fas fa-save"></i> Add Book to Library
+                        </button>
+                    </form>
+                </div>
+
+
+
+                <!-- Existing Books Table -->
+                <div class="form-card" style="border-left:4px solid #e74c3c;">
+                    <h4 style="color:#2c3e50;margin-bottom:20px;display:flex;align-items:center;gap:10px;">
+                        <i class="fas fa-edit" style="color:#3498db;"></i> Edit / Remove Books
+                    </h4>
+                    <div style="display:flex;gap:10px;margin-bottom:15px;">
+                        <input type="text" id="searchRemoveBooks" placeholder="Search by book name or author..." 
+                            onkeyup="filterBooksForRemoval()" 
+                            style="flex:1;padding:10px;border:2px solid #e0e6ed;border-radius:8px;font-size:14px;">
+                        <select id="filterRemoveCategory" onchange="filterBooksForRemoval()" 
+                            style="padding:10px;border:2px solid #e0e6ed;border-radius:8px;font-size:14px;">
+                            <option value="">All Categories</option>
+                            <option>Technical</option>
+                            <option>Design</option>
+                            <option>Fiction</option>
+                            <option>Business</option>
+                            <option>Self-Help</option>
+                            <option>Biography</option>
+                            <option>Science</option>
+                            <option>Other</option>
+                        </select>
+                    </div>
+                    <div id="booksRemovalTable" class="admin-table-container"></div>
+                </div>
+            </section>
+
+            <!-- ============================================================ -->
+<!-- ============ REPORTS SECTION ============ -->
+<!-- ============================================================ -->
+<section id="reports-section" class="admin-section">
+    
+    <!-- ✅ Reports Header with Controls -->
+    <div style="background:linear-gradient(135deg,#524FF4,#667eea);color:white;padding:25px;border-radius:15px;margin-bottom:25px;box-shadow:0 5px 20px rgba(82,79,244,0.3);">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:15px;">
+            <div>
+                <h2 style="color:white;margin:0;display:flex;align-items:center;gap:10px;">
+                    <i class="fas fa-chart-line"></i> Analytics & Reports
+                </h2>
+                <p style="margin:5px 0 0 0;opacity:0.9;font-size:14px;">
+                    Comprehensive insights for complaints & library management
+                </p>
+            </div>
+            <div style="display:flex;gap:10px;flex-wrap:wrap;">
+                <button class="btn" onclick="refreshReports()" style="background:rgba(255,255,255,0.2);color:white;border:1px solid rgba(255,255,255,0.3);">
+                    <i class="fas fa-sync-alt"></i> Refresh
+                </button>
+                <button class="btn" onclick="exportReportPDF()" style="background:#e74c3c;color:white;border:none;">
+                    <i class="fas fa-file-pdf"></i> Export PDF
+                </button>
+                <button class="btn" onclick="exportReportExcel()" style="background:#27ae60;color:white;border:none;">
+                    <i class="fas fa-file-excel"></i> Export Excel
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ✅ Filters Section -->
+    <div style="background:white;padding:20px;border-radius:12px;margin-bottom:25px;box-shadow:0 2px 10px rgba(0,0,0,0.05);">
+        <h3 style="margin:0 0 15px 0;color:#2c3e50;display:flex;align-items:center;gap:10px;">
+            <i class="fas fa-filter"></i> Filters
+            <span style="font-size:12px;color:#7f8c8d;font-weight:normal;">(Apply filters to refine reports)</span>
+        </h3>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:15px;">
+            <div>
+                <label style="display:block;font-size:12px;color:#555;margin-bottom:5px;font-weight:600;">
+                    <i class="fas fa-calendar-alt"></i> From Date
+                </label>
+                <input type="date" id="reportDateFrom" onchange="applyReportFilters()" 
+                    style="width:100%;padding:8px;border:1px solid #ddd;border-radius:6px;">
+            </div>
+            <div>
+                <label style="display:block;font-size:12px;color:#555;margin-bottom:5px;font-weight:600;">
+                    <i class="fas fa-calendar-alt"></i> To Date
+                </label>
+                <input type="date" id="reportDateTo" onchange="applyReportFilters()" 
+                    style="width:100%;padding:8px;border:1px solid #ddd;border-radius:6px;">
+            </div>
+
+            <div>
+                <label style="display:block;font-size:12px;color:#555;margin-bottom:5px;font-weight:600;">
+                    <i class="fas fa-tags"></i> Category
+                </label>
+                <select id="reportCategory" onchange="applyReportFilters()" 
+                    style="width:100%;padding:8px;border:1px solid #ddd;border-radius:6px;">
+                    <option value="">All Categories</option>
+                </select>
+            </div>
+            <div>
+                <label style="display:block;font-size:12px;color:#555;margin-bottom:5px;font-weight:600;">
+                    <i class="fas fa-exclamation-triangle"></i> Priority
+                </label>
+                <select id="reportPriority" onchange="applyReportFilters()" 
+                    style="width:100%;padding:8px;border:1px solid #ddd;border-radius:6px;">
+                    <option value="">All Priorities</option>
+                    <option>Low</option>
+                    <option>Medium</option>
+                    <option>High</option>
+                    <option>Critical</option>
+                </select>
+            </div>
+            <div style="display:flex;align-items:flex-end;">
+                <button class="btn" onclick="clearReportFilters()" 
+                    style="width:100%;padding:8px;background:#95a5a6;color:white;border:none;border-radius:6px;cursor:pointer;">
+                    <i class="fas fa-undo"></i> Clear All
+                </button>
+            </div>
+        </div>
+        <div id="filterSummary" style="margin-top:15px;padding:10px;background:#f8f9fa;border-radius:6px;font-size:13px;color:#555;display:none;"></div>
+    </div>
+
+    <!-- ✅ KPI Stats Cards -->
+    <h3 style="margin:25px 0 15px 0;color:#2c3e50;">
+        <i class="fas fa-tachometer-alt"></i> Key Performance Indicators
+    </h3>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:15px;margin-bottom:25px;">
+        
+        <!-- KPI 1: Resolution Rate -->
+        <div style="background:linear-gradient(135deg,#43e97b,#38f9d7);color:white;padding:20px;border-radius:12px;box-shadow:0 4px 15px rgba(67,233,123,0.3);">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+                <i class="fas fa-check-circle" style="font-size:30px;opacity:0.8;"></i>
+                <span id="kpiResolutionTrend" style="font-size:12px;background:rgba(255,255,255,0.2);padding:3px 8px;border-radius:10px;">--</span>
+            </div>
+            <h2 id="kpiResolutionRate" style="color:white;margin:5px 0;font-size:32px;">0%</h2>
+            <p style="margin:0;opacity:0.9;font-size:13px;">Resolution Rate</p>
+        </div>
+
+        <!-- KPI 2: Avg Resolution Time -->
+        <div style="background:linear-gradient(135deg,#4facfe,#00f2fe);color:white;padding:20px;border-radius:12px;box-shadow:0 4px 15px rgba(79,172,254,0.3);">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+                <i class="fas fa-clock" style="font-size:30px;opacity:0.8;"></i>
+                <span style="font-size:12px;background:rgba(255,255,255,0.2);padding:3px 8px;border-radius:10px;">Avg</span>
+            </div>
+            <h2 id="kpiAvgTime" style="color:white;margin:5px 0;font-size:32px;">0h</h2>
+            <p style="margin:0;opacity:0.9;font-size:13px;">Avg Resolution Time</p>
+        </div>
+
+        <!-- KPI 3: Active Complaints -->
+        <div style="background:linear-gradient(135deg,#fa709a,#fee140);color:white;padding:20px;border-radius:12px;box-shadow:0 4px 15px rgba(250,112,154,0.3);">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+                <i class="fas fa-exclamation-circle" style="font-size:30px;opacity:0.8;"></i>
+                <span style="font-size:12px;background:rgba(255,255,255,0.2);padding:3px 8px;border-radius:10px;">Active</span>
+            </div>
+            <h2 id="kpiActive" style="color:white;margin:5px 0;font-size:32px;">0</h2>
+            <p style="margin:0;opacity:0.9;font-size:13px;">Active Complaints</p>
+        </div>
+
+        <!-- KPI 4: Critical Issues -->
+        <div style="background:linear-gradient(135deg,#e74c3c,#c0392b);color:white;padding:20px;border-radius:12px;box-shadow:0 4px 15px rgba(231,76,60,0.3);">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+                <i class="fas fa-fire" style="font-size:30px;opacity:0.8;"></i>
+                <span style="font-size:12px;background:rgba(255,255,255,0.2);padding:3px 8px;border-radius:10px;">Urgent</span>
+            </div>
+            <h2 id="kpiCritical" style="color:white;margin:5px 0;font-size:32px;">0</h2>
+            <p style="margin:0;opacity:0.9;font-size:13px;">Critical Issues</p>
+        </div>
+
+        <!-- KPI 5: Library Active -->
+        <div style="background:linear-gradient(135deg,#524FF4,#667eea);color:white;padding:20px;border-radius:12px;box-shadow:0 4px 15px rgba(82,79,244,0.3);">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+                <i class="fas fa-book-open" style="font-size:30px;opacity:0.8;"></i>
+                <span style="font-size:12px;background:rgba(255,255,255,0.2);padding:3px 8px;border-radius:10px;">Books</span>
+            </div>
+            <h2 id="kpiLibActive" style="color:white;margin:5px 0;font-size:32px;">0</h2>
+            <p style="margin:0;opacity:0.9;font-size:13px;">Active Borrowed</p>
+        </div>
+
+        <!-- KPI 6: Return Rate -->
+        <div style="background:linear-gradient(135deg,#a18cd1,#fbc2eb);color:white;padding:20px;border-radius:12px;box-shadow:0 4px 15px rgba(161,140,209,0.3);">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+                <i class="fas fa-undo-alt" style="font-size:30px;opacity:0.8;"></i>
+                <span style="font-size:12px;background:rgba(255,255,255,0.2);padding:3px 8px;border-radius:10px;">Rate</span>
+            </div>
+            <h2 id="kpiReturnRate" style="color:white;margin:5px 0;font-size:32px;">0%</h2>
+            <p style="margin:0;opacity:0.9;font-size:13px;">Book Return Rate</p>
+        </div>
+    </div>
+
+    <!-- ✅ Charts Row 1 -->
+    <h3 style="margin:25px 0 15px 0;color:#2c3e50;">
+        <i class="fas fa-chart-pie"></i> Complaint Analytics
+    </h3>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(400px,1fr));gap:20px;margin-bottom:25px;">
+        <div style="background:white;padding:20px;border-radius:12px;box-shadow:0 2px 10px rgba(0,0,0,0.05);">
+            <h4 style="margin:0 0 15px 0;color:#2c3e50;display:flex;align-items:center;gap:8px;">
+                <i class="fas fa-chart-bar"></i> Category Breakdown
+                <span style="font-size:11px;color:#7f8c8d;font-weight:normal;margin-left:auto;">Total complaints per category</span>
+            </h4>
+            <div style="position:relative;height:300px;">
+                <canvas id="reportCategoryChart"></canvas>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- ✅ Charts Row 2 -->
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(400px,1fr));gap:20px;margin-bottom:25px;">
+        <div style="background:white;padding:20px;border-radius:12px;box-shadow:0 2px 10px rgba(0,0,0,0.05);">
+            <h4 style="margin:0 0 15px 0;color:#2c3e50;display:flex;align-items:center;gap:8px;">
+                <i class="fas fa-chart-line"></i> Monthly Trends
+                <span style="font-size:11px;color:#7f8c8d;font-weight:normal;margin-left:auto;">Last 6 months activity</span>
+            </h4>
+            <div style="position:relative;height:300px;">
+                <canvas id="reportTrendChart"></canvas>
+            </div>
+        </div>
+        <div style="background:white;padding:20px;border-radius:12px;box-shadow:0 2px 10px rgba(0,0,0,0.05);">
+            <h4 style="margin:0 0 15px 0;color:#2c3e50;display:flex;align-items:center;gap:8px;">
+                <i class="fas fa-exclamation-triangle"></i> Priority Distribution
+                <span style="font-size:11px;color:#7f8c8d;font-weight:normal;margin-left:auto;">Issues by priority level</span>
+            </h4>
+            <div style="position:relative;height:300px;">
+                <canvas id="reportPriorityChart"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <!-- ✅ Resolution Time Analysis -->
+    <div style="background:white;padding:20px;border-radius:12px;box-shadow:0 2px 10px rgba(0,0,0,0.05);margin-bottom:25px;">
+        <h3 style="margin:0 0 15px 0;color:#2c3e50;display:flex;align-items:center;gap:10px;">
+            <i class="fas fa-stopwatch"></i> Resolution Time Analysis by Category
+            <span style="font-size:12px;color:#7f8c8d;font-weight:normal;">Average time taken to resolve each category</span>
+        </h3>
+        <div id="categoryTimeAnalysis"></div>
+    </div>
+
+
+
+    <!-- ✅ Top Issues -->
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(400px,1fr));gap:20px;margin-bottom:25px;">
+        <div style="background:white;padding:20px;border-radius:12px;box-shadow:0 2px 10px rgba(0,0,0,0.05);">
+            <h3 style="margin:0 0 15px 0;color:#2c3e50;display:flex;align-items:center;gap:10px;">
+                <i class="fas fa-trophy"></i> Top 5 Common Issues
+            </h3>
+            <div id="topIssues"></div>
+        </div>
+        <div style="background:white;padding:20px;border-radius:12px;box-shadow:0 2px 10px rgba(0,0,0,0.05);">
+            <h3 style="margin:0 0 15px 0;color:#2c3e50;display:flex;align-items:center;gap:10px;">
+                <i class="fas fa-map-marker-alt"></i> Top 5 Problem Locations
+            </h3>
+            <div id="topLocations"></div>
+        </div>
+    </div>
+
+    <!-- ============================================================ -->
+    <!-- ============ LIBRARY ANALYTICS SECTION ============ -->
+    <!-- ============================================================ -->
+    <h3 style="margin:35px 0 15px 0;color:#2c3e50;border-top:2px solid #e0e6ed;padding-top:25px;">
+        <i class="fas fa-book"></i> Library Analytics
+    </h3>
+
+    <!-- Library Stats Cards -->
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:15px;margin-bottom:25px;">
+        <div style="background:white;padding:20px;border-radius:12px;box-shadow:0 2px 10px rgba(0,0,0,0.05);border-left:4px solid #524FF4;">
+            <div style="display:flex;align-items:center;gap:12px;">
+                <i class="fas fa-book" style="font-size:30px;color:#524FF4;"></i>
+                <div>
+                    <h2 id="libReportTotal" style="margin:0;color:#524FF4;">0</h2>
+                    <p style="margin:0;font-size:13px;color:#555;">Total Books Issued</p>
+                </div>
+            </div>
+        </div>
+        <div style="background:white;padding:20px;border-radius:12px;box-shadow:0 2px 10px rgba(0,0,0,0.05);border-left:4px solid #4facfe;">
+            <div style="display:flex;align-items:center;gap:12px;">
+                <i class="fas fa-book-open" style="font-size:30px;color:#4facfe;"></i>
+                <div>
+                    <h2 id="libReportActive" style="margin:0;color:#4facfe;">0</h2>
+                    <p style="margin:0;font-size:13px;color:#555;">Currently Borrowed</p>
+                </div>
+            </div>
+        </div>
+        <div style="background:white;padding:20px;border-radius:12px;box-shadow:0 2px 10px rgba(0,0,0,0.05);border-left:4px solid #fa709a;">
+            <div style="display:flex;align-items:center;gap:12px;">
+                <i class="fas fa-exclamation-triangle" style="font-size:30px;color:#fa709a;"></i>
+                <div>
+                    <h2 id="libReportOverdue" style="margin:0;color:#fa709a;">0</h2>
+                    <p style="margin:0;font-size:13px;color:#555;">Overdue Books</p>
+                </div>
+            </div>
+        </div>
+        <div style="background:white;padding:20px;border-radius:12px;box-shadow:0 2px 10px rgba(0,0,0,0.05);border-left:4px solid #e74c3c;">
+            <div style="display:flex;align-items:center;gap:12px;">
+                <i class="fas fa-times-circle" style="font-size:30px;color:#e74c3c;"></i>
+                <div>
+                    <h2 id="libReportLost" style="margin:0;color:#e74c3c;">0</h2>
+                    <p style="margin:0;font-size:13px;color:#555;">Lost/Damaged</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Library Charts -->
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(400px,1fr));gap:20px;margin-bottom:25px;">
+        <div style="background:white;padding:20px;border-radius:12px;box-shadow:0 2px 10px rgba(0,0,0,0.05);">
+            <h4 style="margin:0 0 15px 0;color:#2c3e50;">
+                <i class="fas fa-chart-pie"></i> Books by Category
+            </h4>
+            <div style="position:relative;height:280px;">
+                <canvas id="libCategoryChart"></canvas>
+            </div>
+        </div>
+        <div style="background:white;padding:20px;border-radius:12px;box-shadow:0 2px 10px rgba(0,0,0,0.05);">
+            <h4 style="margin:0 0 15px 0;color:#2c3e50;">
+                <i class="fas fa-chart-doughnut"></i> Library Status Distribution
+            </h4>
+            <div style="position:relative;height:280px;">
+                <canvas id="libStatusChart"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <!-- Most Popular Books & Top Readers -->
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(400px,1fr));gap:20px;margin-bottom:25px;">
+        <div style="background:white;padding:20px;border-radius:12px;box-shadow:0 2px 10px rgba(0,0,0,0.05);">
+            <h3 style="margin:0 0 15px 0;color:#2c3e50;display:flex;align-items:center;gap:10px;">
+                <i class="fas fa-star"></i> Most Borrowed Books
+            </h3>
+            <div id="popularBooks"></div>
+        </div>
+        <div style="background:white;padding:20px;border-radius:12px;box-shadow:0 2px 10px rgba(0,0,0,0.05);">
+            <h3 style="margin:0 0 15px 0;color:#2c3e50;display:flex;align-items:center;gap:10px;">
+                <i class="fas fa-user-graduate"></i> Top Readers
+            </h3>
+            <div id="topReaders"></div>
+        </div>
+    </div>
+
+    
+
+    <!-- Report Footer -->
+    <div style="background:#f8f9fa;padding:15px;border-radius:8px;text-align:center;color:#7f8c8d;font-size:13px;margin-top:25px;">
+        <i class="fas fa-info-circle"></i> Report generated on <span id="reportGeneratedTime">--</span> | 
+        Total Records: <span id="reportTotalRecords">0</span> | 
+        <a href="javascript:void(0)" onclick="refreshReports();return false;" style="color:#524FF4;">Refresh Data</a>
+    </div>
+
+</section>
+
+            <!-- ============================================================ -->
+            <!-- ============ TEAM MANAGEMENT SECTION ============ -->
+            <!-- ============================================================ -->
+            <section id="team-management-section" class="admin-section">
+                <!-- Header -->
+                <div style="background:linear-gradient(135deg,#6a11cb,#2575fc);color:white;padding:25px;border-radius:15px;margin-bottom:25px;box-shadow:0 5px 20px rgba(106,17,203,0.3);">
+                    <h2 style="color:white;margin:0;display:flex;align-items:center;gap:10px;">
+                        <i class="fas fa-users-cog"></i> Team Management & Access Controls
+                    </h2>
+                    <p style="margin:5px 0 0 0;opacity:0.9;font-size:14px;">
+                        Manage admin privileges and role assignments for your team
+                    </p>
+                </div>
+
+                <!-- Add / Edit Admin Form -->
+                <div class="form-card" style="border-left:4px solid #6a11cb; margin-bottom:30px;">
+                    <h4 id="teamFormTitle" style="color:#2c3e50;margin-bottom:20px;display:flex;align-items:center;gap:10px;">
+                        <i class="fas fa-user-plus" style="color:#6a11cb;"></i> Add New Team Member
+                    </h4>
+                    <form id="teamAdminForm" onsubmit="return saveTeamAdmin(event)">
+                        <input type="hidden" id="teamAdminDocId">
+                        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:15px;margin-bottom:20px;">
+                            <div class="form-group">
+                                <label><i class="fas fa-envelope"></i> Email Address *</label>
+                                <input type="email" id="teamAdminEmail" placeholder="Enter team member's email" required style="width:100%;padding:10px;border:2px solid #e0e6ed;border-radius:8px;font-size:14px;">
+                            </div>
+                            <div class="form-group">
+                                <label><i class="fas fa-user-shield"></i> Access Role *</label>
+                                <select id="teamAdminRole" required style="width:100%;padding:10px;border:2px solid #e0e6ed;border-radius:8px;font-size:14px;">
+                                    <option value="">Select Role</option>
+                                    <option value="super_admin">Super Admin (Full Access + Role Management)</option>
+                                    <option value="edit">Editor (Can modify complaints & library books/requests)</option>
+                                    <option value="view">Viewer (Read-only access to all panels)</option>
+                                </select>
+                            </div>
+                        </div>
+                        
+                        <!-- Email Notification Toggle -->
+                        <div class="form-group" style="display:flex; align-items:center; gap:10px; margin-bottom:20px;">
+                            <input type="checkbox" id="teamAdminReceiveEmails" style="width:20px; height:20px; cursor:pointer;">
+                            <label for="teamAdminReceiveEmails" style="margin:0; cursor:pointer; font-weight:600; font-size:14px; color:#2c3e50; display:flex; align-items:center; gap:8px;">
+                                <i class="fas fa-envelope-open-text" style="color:#6a11cb; font-size:16px;"></i> Receive Email Notifications for Complaints & Library Requests
+                            </label>
+                        </div>
+
+                        <div style="display:flex;gap:10px;">
+                            <button type="submit" class="btn btn-success" style="flex:1;background:linear-gradient(135deg,#6a11cb,#2575fc);color:white;border:none;">
+                                <i class="fas fa-save"></i> Save Admin Rights
+                            </button>
+                            <button type="button" id="cancelTeamEditBtn" onclick="resetTeamForm()" class="btn" style="background:#7f8c8d;color:white;border:none;display:none;">
+                                Cancel Edit
+                            </button>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- Admins Table List -->
+                <div class="form-card" style="border-left:4px solid #2575fc;">
+                    <h4 style="color:#2c3e50;margin-bottom:20px;display:flex;align-items:center;gap:10px;">
+                        <i class="fas fa-list" style="color:#2575fc;"></i> Active Admins & Roles
+                    </h4>
+                    <div id="adminsListTable" class="admin-table-container"></div>
+                </div>
+            </section>
+            <!-- ============================================================ -->
+            <!-- ============ APP SETTINGS SECTION ============ -->
+            <!-- ============================================================ -->
+            <section id="app-settings-section" class="admin-section">
+                <div style="background:linear-gradient(135deg,#e67e22,#d35400);color:white;padding:25px;border-radius:15px;margin-bottom:25px;box-shadow:0 5px 20px rgba(230,126,34,0.3);">
+                    <h2 style="color:white;margin:0;display:flex;align-items:center;gap:10px;">
+                        <i class="fas fa-sliders-h"></i> App Settings
+                    </h2>
+                    <p style="margin:5px 0 0 0;opacity:0.9;font-size:14px;">
+                        Manage dropdown options like Locations and Categories used throughout the application.
+                    </p>
+                </div>
+
+                <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(350px,1fr));gap:20px;">
+                    <!-- Locations Card -->
+                    <div class="form-card" style="border-left:4px solid #e67e22;">
+                        <h4 style="color:#2c3e50;margin-bottom:20px;display:flex;align-items:center;gap:10px;">
+                            <i class="fas fa-map-marker-alt" style="color:#e67e22;"></i> Manage Locations / Areas
+                        </h4>
+                        <form id="addLocationForm" onsubmit="return handleAddLocation(event)">
+                            <div style="display:flex;gap:10px;margin-bottom:20px;">
+                                <input type="text" id="newLocationName" placeholder="New location name..." required style="flex:1;padding:10px;border:2px solid #e0e6ed;border-radius:8px;font-size:14px;">
+                                <button type="submit" class="btn btn-primary" style="background:#e67e22;border:none;">
+                                    <i class="fas fa-plus"></i> Add
+                                </button>
+                            </div>
+                        </form>
+                        <div id="settingsLocationsTable" class="admin-table-container"></div>
+                    </div>
+
+                    <!-- Categories Card -->
+                    <div class="form-card" style="border-left:4px solid #d35400;">
+                        <h4 style="color:#2c3e50;margin-bottom:20px;display:flex;align-items:center;gap:10px;">
+                            <i class="fas fa-tags" style="color:#d35400;"></i> Manage Complaint Categories
+                        </h4>
+                        <form id="addCategoryForm" onsubmit="return handleAddCategory(event)">
+                            <div style="display:flex;gap:10px;margin-bottom:20px;">
+                                <input type="text" id="newCategoryName" placeholder="New category name..." required style="flex:1;padding:10px;border:2px solid #e0e6ed;border-radius:8px;font-size:14px;">
+                                <button type="submit" class="btn btn-primary" style="background:#d35400;border:none;">
+                                    <i class="fas fa-plus"></i> Add
+                                </button>
+                            </div>
+                        </form>
+                        <div id="settingsCategoriesTable" class="admin-table-container"></div>
+                    </div>
+                    
+                    <!-- Employee Portal QR Code Card -->
+                    <div class="form-card" style="border-left:4px solid #3498db; grid-column: 1 / -1; margin-top: 10px;">
+                        <h4 style="color:#2c3e50;margin-bottom:15px;display:flex;align-items:center;gap:10px;">
+                            <i class="fas fa-qrcode" style="color:#3498db;"></i> Employee Portal Access & QR Code Flyers
+                        </h4>
+                        <p style="color:#7f8c8d;font-size:13px;margin-bottom:25px;">
+                            View, test, and download dedicated flyers for raising complaints and borrowing library books. Print and display these posters in your office for easy employee access.
+                        </p>
+                        
+                        <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); gap:30px; margin-bottom: 25px;">
+                            <!-- Complaint QR Section -->
+                            <div style="background:#f8f9fa; padding:20px; border-radius:12px; border:1px solid #e0e6ed; display:flex; flex-direction:column; gap:15px; align-items:center; justify-content:space-between; text-align:center;">
+                                <div>
+                                    <h5 style="color:#2c3e50; margin:0 0 5px 0; font-size:15px; display:flex; align-items:center; justify-content:center; gap:8px;">
+                                        <i class="fas fa-tools" style="color:#e74c3c;"></i> 1. Raise Complaint Portal
+                                    </h5>
+                                    <p style="color:#7f8c8d; font-size:12px; margin:0 0 10px 0;">Scans directly to the ticket submission form.</p>
+                                </div>
+                                
+                                <div id="complaintPortalQr" style="display:inline-block; padding:10px; background:white; border-radius:8px; box-shadow:0 2px 10px rgba(0,0,0,0.05);"></div>
+                                
+                                <div style="width:100%;">
+                                    <button class="btn btn-primary btn-sm" onclick="downloadComplaintPortalQr()" style="background:#3498db; border:none; width:100%; margin-bottom:10px; padding:10px;">
+                                        <i class="fas fa-download"></i> Download Complaint Poster
+                                    </button>
+                                    <div style="display:flex; gap:8px;">
+                                        <input type="text" id="complaintPortalLinkVal" readonly style="flex:1; padding:8px; border:1px solid #cbd5e0; border-radius:6px; font-size:12px; background:#fff; color:#4a5568;" value="">
+                                        <button class="btn btn-outline btn-sm" onclick="copyComplaintPortalLink()" style="padding:8px 12px; font-size:12px;">
+                                            <i class="fas fa-copy"></i> Copy
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Library QR Section -->
+                            <div style="background:#f8f9fa; padding:20px; border-radius:12px; border:1px solid #e0e6ed; display:flex; flex-direction:column; gap:15px; align-items:center; justify-content:space-between; text-align:center;">
+                                <div>
+                                    <h5 style="color:#2c3e50; margin:0 0 5px 0; font-size:15px; display:flex; align-items:center; justify-content:center; gap:8px;">
+                                        <i class="fas fa-book" style="color:#9b59b6;"></i> 2. Library Request Portal
+                                    </h5>
+                                    <p style="color:#7f8c8d; font-size:12px; margin:0 0 10px 0;">Scans directly to the library request form.</p>
+                                </div>
+                                
+                                <div id="libraryPortalQr" style="display:inline-block; padding:10px; background:white; border-radius:8px; box-shadow:0 2px 10px rgba(0,0,0,0.05);"></div>
+                                
+                                <div style="width:100%;">
+                                    <button class="btn btn-primary btn-sm" onclick="downloadLibraryPortalQr()" style="background:#3498db; border:none; width:100%; margin-bottom:10px; padding:10px;">
+                                        <i class="fas fa-download"></i> Download Library Poster
+                                    </button>
+                                    <div style="display:flex; gap:8px;">
+                                        <input type="text" id="libraryPortalLinkVal" readonly style="flex:1; padding:8px; border:1px solid #cbd5e0; border-radius:6px; font-size:12px; background:#fff; color:#4a5568;" value="">
+                                        <button class="btn btn-outline btn-sm" onclick="copyLibraryPortalLink()" style="padding:8px 12px; font-size:12px;">
+                                            <i class="fas fa-copy"></i> Copy
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div style="background:#eef7ff; padding:15px; border-radius:8px; border-left:4px solid #3498db; font-size:13px; color:#2c3e50; line-height:1.5;">
+                            <strong><i class="fas fa-info-circle"></i> Is the QR Code fixed for lifetime?</strong><br>
+                            Yes! The QR Codes are **fixed for the lifetime** of their URLs. As long as your hosting domain remains the same, the printed posters will never expire and can be scanned indefinitely. If you ever change your domain, you can regenerate and print new posters from here.
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- Complaint Detail Modal -->
+    <div id="complaintDetailModal" class="modal">
+        <div class="modal-content detail-modal">
+            <span class="close-btn" onclick="closeDetailModal()">&times;</span>
+            <div id="complaintDetailContent"></div>
+        </div>
+    </div>
+
+    <!-- Library Detail Modal -->
+    <div id="libraryDetailModal" class="modal">
+        <div class="modal-content detail-modal">
+            <span class="close-btn" onclick="closeLibraryDetailModal()">&times;</span>
+            <div id="libraryDetailContent"></div>
+        </div>
+    </div>
+
+    <!-- Edit Book Modal -->
+    <div id="editBookModal" class="modal">
+        <div class="modal-content form-card" style="max-width:600px; padding: 25px; border-radius: 12px; background: white;">
+            <span class="close-btn" onclick="closeEditBookModal()">&times;</span>
+            <h3 style="color:#2c3e50;margin-bottom:20px;display:flex;align-items:center;gap:10px;">
+                <i class="fas fa-edit" style="color:#3498db;"></i> Edit Book Details
+            </h3>
+            <form id="editBookForm" onsubmit="return saveEditedBook(event)">
+                <input type="hidden" id="editBookId">
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:15px;margin-bottom:15px;">
+                    <div class="form-group">
+                        <label><i class="fas fa-book"></i> Book Name *</label>
+                        <input type="text" id="editBookName" required style="width:100%;padding:8px;border:1px solid #ddd;border-radius:6px;font-size:14px;">
+                    </div>
+                    <div class="form-group">
+                        <label><i class="fas fa-user"></i> Author *</label>
+                        <input type="text" id="editBookAuthor" required style="width:100%;padding:8px;border:1px solid #ddd;border-radius:6px;font-size:14px;">
+                    </div>
+                </div>
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:15px;margin-bottom:15px;">
+                    <div class="form-group">
+                        <label><i class="fas fa-tag"></i> Category *</label>
+                        <select id="editBookCategory" required style="width:100%;padding:8px;border:1px solid #ddd;border-radius:6px;font-size:14px;">
+                            <option>Technical</option>
+                            <option>Design</option>
+                            <option>Fiction</option>
+                            <option>Business</option>
+                            <option>Self-Help</option>
+                            <option>Biography</option>
+                            <option>Science</option>
+                            <option>Other</option>
+                        </select>
+                    </div>
+                    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+                        <div class="form-group">
+                            <label><i class="fas fa-copy"></i> Total *</label>
+                            <input type="number" id="editBookCopies" min="1" max="999" required style="width:100%;padding:8px;border:1px solid #ddd;border-radius:6px;font-size:14px;">
+                        </div>
+                        <div class="form-group">
+                            <label><i class="fas fa-check-circle"></i> Available *</label>
+                            <input type="number" id="editBookAvailable" min="0" max="999" required style="width:100%;padding:8px;border:1px solid #ddd;border-radius:6px;font-size:14px;">
+                        </div>
+                    </div>
+                </div>
+                <div class="form-group" style="margin-bottom:20px;">
+                    <label><i class="fas fa-align-left"></i> Description *</label>
+                    <textarea id="editBookDescription" rows="3" required style="width:100%;padding:8px;border:1px solid #ddd;border-radius:6px;font-family:inherit;font-size:14px;resize:vertical;"></textarea>
+                </div>
+                <div style="display:flex;gap:10px;justify-content:flex-end;">
+                    <button type="button" class="btn" onclick="closeEditBookModal()" style="background:#7f8c8d;color:white;border:none;padding:10px 20px;border-radius:6px;cursor:pointer;font-weight:600;">Cancel</button>
+                    <button type="submit" class="btn btn-success" style="background:linear-gradient(135deg,#3498db,#2980b9);color:white;border:none;padding:10px 20px;border-radius:6px;cursor:pointer;font-weight:600;">Save Changes</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script type="module" src="js/app.js?v=2"></script>
+    <script type="module" src="js/admin.js?v=7"></script>
+</body>
+</html>
