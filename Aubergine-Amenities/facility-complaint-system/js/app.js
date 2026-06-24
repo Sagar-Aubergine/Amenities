@@ -26,14 +26,7 @@ import {
 } from "https://www.gstatic.com/firebasejs/10.7.0/firebase-auth.js";
 
 // ⭐ FIREBASE CONFIG ⭐
-const firebaseConfig = {
-    apiKey: "AIzaSyBSdZtm316Ez2Jmzuv096HRyJAiEK--Vz0",
-    authDomain: "aubergine-facility.firebaseapp.com",
-    projectId: "aubergine-facility",
-    storageBucket: "aubergine-facility.firebasestorage.app",
-    messagingSenderId: "1097261657005",
-    appId: "1:1097261657005:web:abaaccd51f8b76e5ddcf24"
-};
+const firebaseConfig = {};//Need to add details
 // Initialize Firebase
 const app = initializeApp(firebaseConfig);
 const db = getFirestore(app);
